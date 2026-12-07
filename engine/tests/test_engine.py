@@ -11,10 +11,11 @@ import cv2
 import numpy as np
 import pytest
 
-from engine import visage_engine, pipe_protocol as proto
+from engine import pipe_protocol as proto
+from engine import visage_engine
 from engine.identities import IdentityStore
-from engine.visage_engine import Authenticator, ImageListSource, _handle_client
 from engine.recognition import ArcFaceEmbedder, FaceDetection
+from engine.visage_engine import Authenticator, ImageListSource, _handle_client
 
 from .synth import FACE_BOX, base_landmarks, make_face
 

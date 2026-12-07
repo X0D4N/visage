@@ -29,7 +29,6 @@ from __future__ import annotations
 import math
 import time
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -71,7 +70,7 @@ DIRECTION_PROMPTS = {
 }
 
 # (yaw_band, pitch_band) per direction — Glance's EnrollmentPose bands.
-_POSE_BANDS: Dict[str, Tuple[str, str]] = {
+_POSE_BANDS: dict[str, tuple[str, str]] = {
     "center": ("none", "none"),
     "left": ("left", "none"),
     "up_left": ("left", "up"),
@@ -130,10 +129,10 @@ class FrameVerdict:
     accepted: bool
     reason: str = ""          # machine key; the bridge maps it to UI copy
     direction: str = ""       # target direction of an accepted capture
-    embedding: Optional[np.ndarray] = None
+    embedding: np.ndarray | None = None
 
 
-def head_pose_ratios(landmarks: np.ndarray) -> Optional[Tuple[float, float]]:
+def head_pose_ratios(landmarks: np.ndarray) -> tuple[float, float] | None:
     """Raw yaw/pitch ratios from 5 YuNet landmarks (viewer-left eye first).
 
     yaw   = (nose_x - eye_mid_x) / iod      (+ = nose toward viewer's right
@@ -163,7 +162,7 @@ def face_sharpness(face_crop_bgr: np.ndarray) -> float:
     return float(cv2.Laplacian(gray, cv2.CV_64F).var())
 
 
-def _eye_openness_for_enroll(frame_gray: np.ndarray, landmarks: np.ndarray) -> Tuple[float, bool]:
+def _eye_openness_for_enroll(frame_gray: np.ndarray, landmarks: np.ndarray) -> tuple[float, bool]:
     """Mean eye openness (0..1) and whether both eyes were measurable."""
     from .liveness import eye_openness, eye_roi
 
@@ -200,7 +199,7 @@ def _pitch_matches(pitch_rel: float, band: str, factor: float) -> bool:
     return False
 
 
-def _excessive_turn(yaw_rel: float, pitch_rel: float) -> Optional[str]:
+def _excessive_turn(yaw_rel: float, pitch_rel: float) -> str | None:
     """Dominant over-turned axis, or None when inside the safe envelope."""
     yaw_over = abs(yaw_rel) / _YAW_OUTER_CAP
     pitch_over = abs(pitch_rel) / _PITCH_OUTER_CAP
@@ -222,31 +221,31 @@ class EnrollmentSession:
     """
 
     def __init__(self, embedder: ArcFaceEmbedder,
-                 quality: Optional[QualityConfig] = None,
-                 directions: Tuple[str, ...] = DIRECTIONS,
+                 quality: QualityConfig | None = None,
+                 directions: tuple[str, ...] = DIRECTIONS,
                  samples_per_direction: int = _SAMPLES_PER_DIRECTION) -> None:
         self.embedder = embedder
         self.quality = quality or QualityConfig()
         self.directions = directions
         self.samples_per_direction = samples_per_direction
-        self.captured: Dict[str, List[np.ndarray]] = {d: [] for d in directions}
+        self.captured: dict[str, list[np.ndarray]] = {d: [] for d in directions}
         # (yaw, pitch) ratios per captured sample, for baseline calibration.
-        self._captured_ratios: Dict[str, List[Tuple[float, float]]] = {
+        self._captured_ratios: dict[str, list[tuple[float, float]]] = {
             d: [] for d in directions
         }
         self._pose_index = 0
         self._match_streak = 0
-        self._pose_started_at: Optional[float] = None
-        self._hold_started_at: Optional[float] = None
-        self._capture_ready_at: Optional[float] = None
+        self._pose_started_at: float | None = None
+        self._hold_started_at: float | None = None
+        self._capture_ready_at: float | None = None
         # Last frame's (yaw, pitch) ratios, or None when the last frame had
         # no usable face (no face / too far / excessive turn). Drives the
         # ring's live head-turn indicator (Glance's `headTurn`).
-        self._last_ratios: Optional[Tuple[float, float]] = None
+        self._last_ratios: tuple[float, float] | None = None
 
     # -- progress ---------------------------------------------------------
 
-    def next_direction(self) -> Optional[str]:
+    def next_direction(self) -> str | None:
         for d in self.directions:
             if len(self.captured[d]) < self.samples_per_direction:
                 return d
@@ -255,7 +254,7 @@ class EnrollmentSession:
     def is_complete(self) -> bool:
         return self.next_direction() is None
 
-    def progress(self) -> Tuple[int, int]:
+    def progress(self) -> tuple[int, int]:
         want = len(self.directions) * self.samples_per_direction
         got = sum(min(len(v), self.samples_per_direction) for v in self.captured.values())
         return got, want
@@ -264,7 +263,7 @@ class EnrollmentSession:
         d = self.next_direction()
         return DIRECTION_PROMPTS[d] if d else "You're all set"
 
-    def head_turn(self) -> Optional[Tuple[float, float]]:
+    def head_turn(self) -> tuple[float, float] | None:
         """Live head-turn indicator, mirroring Glance's `headTurn`.
 
         Returns (compass_angle, progress): compass 0 = up, clockwise;
@@ -293,7 +292,7 @@ class EnrollmentSession:
 
     # -- internals --------------------------------------------------------
 
-    def _baseline(self) -> Optional[Tuple[float, float]]:
+    def _baseline(self) -> tuple[float, float] | None:
         ratios = self._captured_ratios.get("center", [])
         if not ratios:
             return None
@@ -327,8 +326,8 @@ class EnrollmentSession:
     # -- frame processing --------------------------------------------------
 
     def process_frame(self, frame_bgr: np.ndarray,
-                      detections: List[FaceDetection],
-                      now: Optional[float] = None) -> FrameVerdict:
+                      detections: list[FaceDetection],
+                      now: float | None = None) -> FrameVerdict:
         """Apply quality gates and target-pose matching to one frame."""
         t = time.monotonic() if now is None else now
         q = self.quality
@@ -434,7 +433,7 @@ class EnrollmentSession:
         return FrameVerdict(True, reason="captured", direction=target,
                             embedding=embedding)
 
-    def embeddings(self) -> List[np.ndarray]:
+    def embeddings(self) -> list[np.ndarray]:
         out = []
         for d in self.directions:
             out.extend(self.captured[d][: self.samples_per_direction])

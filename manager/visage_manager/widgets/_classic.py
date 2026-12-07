@@ -2,11 +2,25 @@
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QEasingCurve, QPointF, QPropertyAnimation, QRect, Qt, QTimer, pyqtProperty, pyqtSignal
+from PyQt6.QtCore import (
+    QEasingCurve,
+    QPointF,
+    QPropertyAnimation,
+    QRect,
+    Qt,
+    QTimer,
+    pyqtProperty,
+    pyqtSignal,
+)
 from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import (
-    QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QPushButton,
-    QVBoxLayout, QWidget,
+    QFrame,
+    QGraphicsOpacityEffect,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
 )
 
 from .. import theme
@@ -68,7 +82,7 @@ class Toggle(QPushButton):
         self._knob = value
         self.update()
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         track = QColor(theme.ACCENT if self.isChecked() else "#3A3A40")
@@ -80,7 +94,7 @@ class Toggle(QPushButton):
         p.end()
 
     # silence the default QPushButton text rendering
-    def setText(self, text: str) -> None:  # noqa: N802
+    def setText(self, text: str) -> None:
         pass
 
 
@@ -115,7 +129,7 @@ class SegmentedControl(QWidget):
             self._buttons.append(btn)
         self.setCurrent(0)
 
-    def setCurrent(self, index: int) -> None:  # noqa: N802
+    def setCurrent(self, index: int) -> None:
         index = max(0, min(index, len(self._buttons) - 1))
         if index == self._current and self._buttons[index].isChecked():
             return
@@ -124,7 +138,7 @@ class SegmentedControl(QWidget):
             btn.setChecked(i == index)
         self.indexChanged.emit(index)
 
-    def currentIndex(self) -> int:  # noqa: N802
+    def currentIndex(self) -> int:
         return self._current
 
     def currentText(self) -> str:
@@ -140,11 +154,11 @@ class ProgressRing(QWidget):
         self._value = 0.0
         self._diameter = diameter
 
-    def setValue(self, value: float) -> None:  # noqa: N802
+    def setValue(self, value: float) -> None:
         self._value = max(0.0, min(1.0, value))
         self.update()
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         pad = 8
@@ -170,11 +184,11 @@ class PoseDots(QWidget):
         self._filled = 0
         self.setFixedHeight(14)
 
-    def setFilled(self, n: int) -> None:  # noqa: N802
+    def setFilled(self, n: int) -> None:
         self._filled = max(0, min(self._total, n))
         self.update()
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         for i in range(self._total):
@@ -195,7 +209,7 @@ class AvatarLabel(QLabel):
         self.setFixedSize(diameter, diameter)
         self._diameter = diameter
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setBrush(QColor("#2A2A32"))
@@ -218,7 +232,7 @@ class LogoMark(QLabel):
         self.setFixedSize(size, size)
         self._size = size
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         s = self._size
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -291,7 +305,7 @@ class CueBar(QWidget):
         self.threshold = max(0.0, min(1.0, threshold))
         self.update()
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         w, h = self.width(), self.height()
@@ -336,15 +350,15 @@ class AnimatedCheckmark(QWidget):
         anim.start(QPropertyAnimation.DeletionPolicy.DeleteWhenStopped)
 
     @pyqtProperty(float)
-    def drawProgress(self) -> float:  # noqa: N802
+    def drawProgress(self) -> float:
         return self._progress
 
     @drawProgress.setter
-    def drawProgress(self, value: float) -> None:  # noqa: N802
+    def drawProgress(self, value: float) -> None:
         self._progress = value
         self.update()
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         import math
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -390,7 +404,7 @@ class PoseStrip(QWidget):
         self._current = current
         self.update()
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         n, gap = 9, 6

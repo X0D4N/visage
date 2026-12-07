@@ -25,7 +25,7 @@ from PyQt6.QtWidgets import (
 
 from ..engine_bridge import EngineBridge, Identity
 from ..errors import StoreError, humanize, log_exception
-from ..widgets import Card, Toggle, Toast
+from ..widgets import Card, Toast, Toggle
 
 # --- Glance design tokens (unlock-settings.md section 10) ----------------------
 _ACCENT = "#3499FF"
@@ -101,7 +101,7 @@ class QualityTickStrip(QWidget):
         width = int(min(_TICK_STRIP_MAX_W, n * tick_w + max(0, n - 1) * _TICK_GAP)) if n else 0
         self.setFixedSize(max(width, 1), int(_TICK_H))
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setPen(Qt.PenStyle.NoPen)
@@ -136,7 +136,7 @@ class FaceGlyph(QWidget):
         super().__init__(parent)
         self.setFixedSize(64, 64)
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         pen = QPen(QColor(_TEXT_SECONDARY), 2.5)
@@ -165,7 +165,7 @@ class WarnGlyph(QWidget):
         super().__init__(parent)
         self.setFixedSize(40, 36)
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         path = QPainterPath()
@@ -192,7 +192,7 @@ class TrashButton(QPushButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip("Delete this enrolled face")
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         # circular neutral button

@@ -39,7 +39,6 @@ import math
 import random
 from collections import deque
 from dataclasses import dataclass, field
-from typing import Deque, Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -140,7 +139,7 @@ class GlareSample:
     specular_cluster_ratio: float
 
 
-def extract_glare_sample(face_crop_bgr: np.ndarray) -> Optional[GlareSample]:
+def extract_glare_sample(face_crop_bgr: np.ndarray) -> GlareSample | None:
     """Pixel-domain specular measurement. Mirrors Glance's GlareCueExtractor."""
     if face_crop_bgr is None or face_crop_bgr.size == 0:
         return None
@@ -219,7 +218,7 @@ def _quad_angles_ok(quad: np.ndarray, tolerance_deg: float = 30.0) -> bool:
     return True
 
 
-def device_rectangle_reading(frame_bgr: np.ndarray, face_box: Tuple[int, int, int, int]) -> CueReading:
+def device_rectangle_reading(frame_bgr: np.ndarray, face_box: tuple[int, int, int, int]) -> CueReading:
     """Find a device-shaped quadrilateral overlapping the face.
 
     Uses Canny edges + contour approximation (Glance uses Vision rectangle
@@ -283,7 +282,7 @@ def device_rectangle_reading(frame_bgr: np.ndarray, face_box: Tuple[int, int, in
 # ---------------------------------------------------------------------------
 
 
-def eye_openness(eye_roi_gray: np.ndarray) -> Tuple[float, float]:
+def eye_openness(eye_roi_gray: np.ndarray) -> tuple[float, float]:
     """Estimate how open an eye is from a grayscale eye ROI.
 
     Returns (openness 0..1, confidence). Measures the vertical spread of the
@@ -323,7 +322,7 @@ class BlinkTracker:
 
     def __init__(self, window: int = 60, dip_ratio: float = 0.65,
                  recovery_ratio: float = 0.7, recovery_radius: int = 3) -> None:
-        self._window: Deque[float] = deque(maxlen=window)
+        self._window: deque[float] = deque(maxlen=window)
         self.dip_ratio = dip_ratio
         self.recovery_ratio = recovery_ratio
         self.recovery_radius = recovery_radius
@@ -362,7 +361,7 @@ class BlinkTracker:
                           detail="no blink (dip ratio %.2f)" % dip_ratio)
 
 
-def eye_roi(frame_gray: np.ndarray, eye_xy: np.ndarray, iod: float) -> Optional[np.ndarray]:
+def eye_roi(frame_gray: np.ndarray, eye_xy: np.ndarray, iod: float) -> np.ndarray | None:
     """Crop a square ROI around an eye landmark, sized from the interocular distance."""
     if iod <= 0:
         return None
@@ -387,7 +386,7 @@ class ParallaxTracker:
     """
 
     def __init__(self, window: int = 60, fire_range: float = 0.12) -> None:
-        self._offsets: Deque[float] = deque(maxlen=window)
+        self._offsets: deque[float] = deque(maxlen=window)
         self.fire_range = fire_range
         self.fired = False
 
@@ -492,7 +491,7 @@ CHALLENGES = {
 CHALLENGE_TIMEOUT_S = 3.0
 
 
-def pick_challenge(rng: Optional[random.Random] = None) -> Tuple[str, str]:
+def pick_challenge(rng: random.Random | None = None) -> tuple[str, str]:
     """Pick a random challenge. Returns (kind, human-readable prompt)."""
     rng = rng or random.Random()
     kind = rng.choice(sorted(CHALLENGES.keys()))
@@ -525,12 +524,12 @@ class ChallengeVerifier:
         self.kind = kind
         self.prompt = CHALLENGES[kind]
         self.min_displacement = min_displacement
-        self._yaws: List[float] = []
-        self._pitches: List[float] = []
+        self._yaws: list[float] = []
+        self._pitches: list[float] = []
         self._blinks = 0
         self._blink_tracker = BlinkTracker()
 
-    def observe(self, landmarks: np.ndarray, eye_openness: Optional[float] = None,
+    def observe(self, landmarks: np.ndarray, eye_openness: float | None = None,
                 eye_confidence: float = 0.0) -> None:
         if landmarks is not None and landmarks.shape == (5, 2):
             eye_l, eye_r, nose = landmarks[0], landmarks[1], landmarks[2]
@@ -545,7 +544,7 @@ class ChallengeVerifier:
             if reading.level >= 1.0:
                 self._blinks += 1
 
-    def _directional(self, signal: List[float], want_sign: int) -> Tuple[bool, str]:
+    def _directional(self, signal: list[float], want_sign: int) -> tuple[bool, str]:
         if len(signal) < 4:
             return False, "too few landmark samples"
         s = np.array(signal)
@@ -560,7 +559,7 @@ class ChallengeVerifier:
         )
         return ok, "displacement=%.3f range=%.3f rho=%.2f" % (displacement, total_range, rho)
 
-    def verify(self) -> Tuple[bool, str]:
+    def verify(self) -> tuple[bool, str]:
         """Returns (passed, human-readable detail)."""
         if self.kind == "turn_left":
             return self._directional(self._yaws, want_sign=-1)
@@ -592,22 +591,22 @@ DENIAL_REASONS = {
 class LivenessDecision:
     verdict: str  # "live" | "spoof" | "pending" | "needs_challenge"
     detail: str = ""
-    fired_cues: List[str] = field(default_factory=list)
-    denied_by: Optional[str] = None  # the deny cue, if verdict == "spoof"
+    fired_cues: list[str] = field(default_factory=list)
+    denied_by: str | None = None  # the deny cue, if verdict == "spoof"
 
 
 @dataclass
 class FrameDiagnostics:
     """One frame's raw liveness measurements — the values a Face Lab-style
     diagnostics console shows. Field names mirror Glance's LivenessFrame."""
-    interocular_distance: Optional[float] = None
-    nose_offset_ratio: Optional[float] = None  # (nose.x - eye_mid.x) / iod
-    eye_openness_left: Optional[float] = None
-    eye_openness_right: Optional[float] = None
-    device_overlap_fraction: Optional[float] = None
-    glare_specular_fraction: Optional[float] = None
-    glare_specular_cluster_ratio: Optional[float] = None
-    glare_crop_pixel_width: Optional[float] = None
+    interocular_distance: float | None = None
+    nose_offset_ratio: float | None = None  # (nose.x - eye_mid.x) / iod
+    eye_openness_left: float | None = None
+    eye_openness_right: float | None = None
+    device_overlap_fraction: float | None = None
+    glare_specular_fraction: float | None = None
+    glare_specular_cluster_ratio: float | None = None
+    glare_crop_pixel_width: float | None = None
 
 
 class LivenessSession:
@@ -626,7 +625,7 @@ class LivenessSession:
     """
 
     def __init__(self, strictness: str = "heavy", fps: float = 30.0,
-                 tuning: Optional[LivenessTuning] = None) -> None:
+                 tuning: LivenessTuning | None = None) -> None:
         if strictness not in ("light", "heavy", "off"):
             raise ValueError("strictness must be light|heavy|off")
         self.strictness = strictness
@@ -634,9 +633,9 @@ class LivenessSession:
         self.tuning = tuning or LivenessTuning()
         window = max(4, int(self.tuning.window_seconds * fps))
         self._window = window
-        self._latest: Dict[str, CueReading] = {cue: CueReading.NONE for cue in CUE_ROLES}
-        self._frames_counted: Dict[str, int] = {cue: 0 for cue in CUE_ROLES}
-        self._latched: Dict[str, bool] = {cue: False for cue in CUE_ROLES}
+        self._latest: dict[str, CueReading] = {cue: CueReading.NONE for cue in CUE_ROLES}
+        self._frames_counted: dict[str, int] = {cue: 0 for cue in CUE_ROLES}
+        self._latched: dict[str, bool] = {cue: False for cue in CUE_ROLES}
         self._blink = BlinkTracker(window=window)
         self._parallax = ParallaxTracker(window=window)
         self.frames_seen = 0
@@ -651,8 +650,8 @@ class LivenessSession:
             if self._frames_counted[cue] >= self.tuning.frames_for(cue):
                 self._latched[cue] = True
 
-    def update(self, frame_bgr: np.ndarray, face_box: Tuple[int, int, int, int],
-               landmarks: np.ndarray, face_crop_bgr: Optional[np.ndarray] = None) -> None:
+    def update(self, frame_bgr: np.ndarray, face_box: tuple[int, int, int, int],
+               landmarks: np.ndarray, face_crop_bgr: np.ndarray | None = None) -> None:
         """Run every cue extractor on one frame's observations."""
         self.frames_seen += 1
         gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
@@ -711,7 +710,7 @@ class LivenessSession:
     def _cue_fired(self, cue: str) -> bool:
         return self._latched[cue]
 
-    def fired_cues(self) -> List[str]:
+    def fired_cues(self) -> list[str]:
         return [c for c in CUE_ROLES if self._latched[c]]
 
     def decision(self) -> LivenessDecision:
@@ -747,7 +746,7 @@ class LivenessSession:
                                     fired_cues=fired)
         return LivenessDecision("pending", "waiting for confirm evidence", fired_cues=fired)
 
-    def snapshot(self) -> Dict:
+    def snapshot(self) -> dict:
         """Face Lab-style snapshot: decision, mode, frame count, and per-cue
         state (latest reading, cumulative frames counted, latched fired flag,
         and 0..1 progress toward firing). Mirrors Glance's LivenessSnapshot."""
@@ -776,6 +775,6 @@ class LivenessSession:
             "cues": cues,
         }
 
-    def new_challenge(self, rng: Optional[random.Random] = None) -> ChallengeVerifier:
+    def new_challenge(self, rng: random.Random | None = None) -> ChallengeVerifier:
         kind, _ = pick_challenge(rng)
         return ChallengeVerifier(kind)

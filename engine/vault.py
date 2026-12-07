@@ -41,7 +41,6 @@ import json
 import os
 import sys
 import warnings
-from typing import Dict, Tuple
 
 VAULT_VERSION = 1      # inner credential JSON schema version
 ENVELOPE_VERSION = 2   # outer envelope format version
@@ -151,7 +150,7 @@ def _dev_unwrap_key(wrapped: bytes, hint_path: str) -> bytes:
         raise ValueError("key unwrap failed: wrong key or corrupt file") from exc
 
 
-def _wrap_data_key(data_key: bytes, hint_path: str) -> Tuple[bytes, str]:
+def _wrap_data_key(data_key: bytes, hint_path: str) -> tuple[bytes, str]:
     if os.name == "nt":
         return _dpapi_wrap(data_key), "dpapi-localmachine"
     return _dev_wrap_key(data_key, hint_path), "dev-file-aesgcm"
@@ -263,7 +262,7 @@ def save_credentials(vault_path: str, username: str, domain: str, password: str)
     os.replace(tmp, vault_path)
 
 
-def load_credentials(vault_path: str) -> Dict[str, str]:
+def load_credentials(vault_path: str) -> dict[str, str]:
     """Decrypt and return {"username","domain","password"}.
 
     The returned dict holds immutable strings — keep its lifetime short and

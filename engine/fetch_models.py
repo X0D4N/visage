@@ -28,7 +28,6 @@ import sys
 import tempfile
 import urllib.request
 import zipfile
-from typing import List, Optional
 
 MODELS = {
     # NOTE: "sha256" is always the hash of the FINAL artifact written to the
@@ -172,7 +171,7 @@ def fetch_model(name: str, model_dir: str) -> str:
     return dest
 
 
-def fetch_all(model_dir: Optional[str] = None) -> List[str]:
+def fetch_all(model_dir: str | None = None) -> list[str]:
     model_dir = model_dir or default_model_dir()
     print("Model directory: %s" % model_dir)
     paths = []
@@ -190,7 +189,7 @@ def fetch_all(model_dir: Optional[str] = None) -> List[str]:
     return paths
 
 
-def main(argv: List[str]) -> int:
+def main(argv: list[str]) -> int:
     model_dir = argv[1] if len(argv) > 1 else None
     try:
         fetch_all(model_dir)

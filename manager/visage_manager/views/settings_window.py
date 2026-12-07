@@ -26,12 +26,12 @@ from PyQt6.QtGui import (
     QColor,
     QFont,
     QIcon,
+    QKeySequence,
     QPainter,
     QPainterPath,
     QPen,
     QPixmap,
     QShortcut,
-    QKeySequence,
 )
 from PyQt6.QtWidgets import (
     QGraphicsOpacityEffect,
@@ -199,7 +199,7 @@ class _IconWidget(QWidget):
         self._name = name
         self.update()
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         color = QColor(TEXT_PRIMARY) if self.isEnabled() else QColor(TEXT_TERTIARY)
         paint_icon(p, self._name, QRectF(0, 0, 19, 19), color)
@@ -269,7 +269,7 @@ class _TabButton(QWidget):
         self._fade_anim.setEndValue(1.0 if selected else 0.0)
         self._group.start()
 
-    def mousePressEvent(self, event) -> None:  # noqa: N802
+    def mousePressEvent(self, event) -> None:
         if self.isEnabled():
             self.clicked.emit()
         super().mousePressEvent(event)
@@ -525,7 +525,7 @@ class SettingsWindow(QMainWindow):
         self._session_btn.setEnabled(enabled)
 
     # -- window behavior -------------------------------------------------------
-    def showEvent(self, event) -> None:  # noqa: N802
+    def showEvent(self, event) -> None:
         super().showEvent(event)
         # Glance: the window always opens on General.
         if "general" in self._pages:

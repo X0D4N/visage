@@ -20,8 +20,8 @@ from __future__ import annotations
 
 import math
 import os
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import List, Optional, Sequence, Tuple
 
 import cv2
 import numpy as np
@@ -83,7 +83,7 @@ class FaceDetection:
     viewer-left eye, viewer-right eye, nose tip, viewer-left mouth corner,
     viewer-right mouth corner."""
 
-    box: Tuple[int, int, int, int]  # x, y, w, h
+    box: tuple[int, int, int, int]  # x, y, w, h
     landmarks: np.ndarray  # shape (5, 2)
     score: float
 
@@ -91,7 +91,7 @@ class FaceDetection:
 class FaceDetector:
     """YuNet face detector (OpenCV zoo). Lazy-loads the ONNX model."""
 
-    def __init__(self, model_path: Optional[str] = None, input_size: Tuple[int, int] = (640, 640),
+    def __init__(self, model_path: str | None = None, input_size: tuple[int, int] = (640, 640),
                  score_threshold: float = 0.6) -> None:
         self.model_path = model_path or os.path.join(default_model_dir(), YUNET_MODEL_NAME)
         self.input_size = input_size
@@ -108,13 +108,13 @@ class FaceDetector:
                 self.model_path, "", self.input_size, self.score_threshold
             )
 
-    def detect(self, frame_bgr: np.ndarray) -> List[FaceDetection]:
+    def detect(self, frame_bgr: np.ndarray) -> list[FaceDetection]:
         """Detect faces in a BGR frame. Returns detections sorted by score desc."""
         self._ensure_loaded()
         h, w = frame_bgr.shape[:2]
         self._net.setInputSize((w, h))
         _, faces = self._net.detect(frame_bgr)
-        out: List[FaceDetection] = []
+        out: list[FaceDetection] = []
         if faces is None:
             return out
         for f in faces:
@@ -128,7 +128,7 @@ class FaceDetector:
         return out
 
 
-def largest_face(detections: Sequence[FaceDetection]) -> Optional[FaceDetection]:
+def largest_face(detections: Sequence[FaceDetection]) -> FaceDetection | None:
     """Largest face by area, no prominence cutoff.
 
     Mirrors Glance's FaceRecognitionPipeline.largestFace: enrollment uses this
@@ -142,9 +142,9 @@ def largest_face(detections: Sequence[FaceDetection]) -> Optional[FaceDetection]
 
 def select_dominant_face(
     detections: Sequence[FaceDetection],
-    frame_shape: Tuple[int, int],
-    previous_box: Optional[Tuple[int, int, int, int]] = None,
-) -> Optional[FaceDetection]:
+    frame_shape: tuple[int, int],
+    previous_box: tuple[int, int, int, int] | None = None,
+) -> FaceDetection | None:
     """Pick the person actually at the camera, not a bystander.
 
     Mirrors Glance's FaceRecognitionPipeline.selectDominantFace: faces narrower
@@ -202,7 +202,7 @@ def align_face(frame_bgr: np.ndarray, landmarks: np.ndarray) -> np.ndarray:
 class ArcFaceEmbedder:
     """ArcFace 512-d embedder via ONNX Runtime. Lazy-loads the model."""
 
-    def __init__(self, model_path: Optional[str] = None) -> None:
+    def __init__(self, model_path: str | None = None) -> None:
         self.model_path = model_path or os.path.join(default_model_dir(), ARCFACE_MODEL_NAME)
         self._session = None
         self._input_name = None
@@ -247,7 +247,7 @@ class ArcFaceEmbedder:
         return (raw / norm).astype(np.float32)
 
     def embedding_for_frame(self, frame_bgr: np.ndarray, detection: FaceDetection,
-                            detector: Optional[FaceDetector] = None) -> np.ndarray:
+                            detector: FaceDetector | None = None) -> np.ndarray:
         aligned = align_face(frame_bgr, detection.landmarks)
         return self.embedding(aligned)
 
@@ -271,7 +271,7 @@ class IdentityTemplate:
     """One enrolled identity: a name and its sample embeddings."""
 
     name: str
-    embeddings: List[np.ndarray]
+    embeddings: list[np.ndarray]
     enabled: bool = True
     # Model that produced the embeddings. Mirrors Glance's FaceIdentity
     # modelIdentifier / isStale(comparedTo:): embeddings from a different
@@ -281,7 +281,7 @@ class IdentityTemplate:
     def is_stale(self, current_model_id: str = MODEL_IDENTIFIER) -> bool:
         return self.model_id != current_model_id
 
-    def centroid(self) -> Optional[np.ndarray]:
+    def centroid(self) -> np.ndarray | None:
         if not self.embeddings:
             return None
         c = np.mean(np.stack(self.embeddings), axis=0)
@@ -306,10 +306,10 @@ class RecognitionResult:
     aligned_image: np.ndarray  # the 112x112 crop actually fed to the embedder
     alignment_tier: str        # always "5-point" (YuNet landmarks -> similarity warp)
     detection: FaceDetection
-    scored: List[ScoredIdentity]
+    scored: list[ScoredIdentity]
 
 
-def quality_tier(quality: Optional[float]) -> str:
+def quality_tier(quality: float | None) -> str:
     """Mirrors Glance's FaceSample.qualityTier thresholds.
 
     "unrated" when no score exists (never counted as poor), "poor" below 0.4,
@@ -327,14 +327,14 @@ def quality_tier(quality: Optional[float]) -> str:
 
 
 def score_identities(embedding: np.ndarray, identities: Sequence[IdentityTemplate],
-                     model_id: str = MODEL_IDENTIFIER) -> List[ScoredIdentity]:
+                     model_id: str = MODEL_IDENTIFIER) -> list[ScoredIdentity]:
     """Score one embedding against identities, centroid-similarity descending.
 
     Mirrors Glance's FaceRecognitionPipeline.score: stale identities are kept
     in the list (the diagnostics console shows them flagged); best_match is
     what excludes them from actually matching.
     """
-    scored: List[ScoredIdentity] = []
+    scored: list[ScoredIdentity] = []
     for ident in identities:
         if not ident.enabled or not ident.embeddings:
             continue
@@ -350,7 +350,7 @@ def score_identities(embedding: np.ndarray, identities: Sequence[IdentityTemplat
 
 
 def best_match(scored: Sequence[ScoredIdentity], threshold: float,
-               model_id: str = MODEL_IDENTIFIER) -> Optional[ScoredIdentity]:
+               model_id: str = MODEL_IDENTIFIER) -> ScoredIdentity | None:
     """Top identity clears the threshold on BOTH centroid and best-sample similarity.
 
     Mirrors Glance's FaceRecognitionPipeline.bestMatch exactly: the top
@@ -375,8 +375,8 @@ def recognize_frame(
     embedder: ArcFaceEmbedder,
     identities: Sequence[IdentityTemplate],
     threshold: float = DEFAULT_MATCH_THRESHOLD,
-    previous_box: Optional[Tuple[int, int, int, int]] = None,
-) -> Optional[RecognitionResult]:
+    previous_box: tuple[int, int, int, int] | None = None,
+) -> RecognitionResult | None:
     """Full recognition pipeline for one frame.
 
     Stage order mirrors Glance's FaceRecognitionPipeline.recognize:

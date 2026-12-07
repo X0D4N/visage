@@ -31,16 +31,17 @@ import math
 import sys
 import time
 import uuid
+from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Any
 
 from .errors import (
     EngineUnavailableError,
-    VisageError,
     StoreError,
     VaultUnavailableError,
+    VisageError,
 )
 
 log = logging.getLogger("visage")
@@ -55,7 +56,7 @@ class EnrollmentPose:
     key: str                 # UI key, e.g. "topLeft"
     instruction: str         # what the wizard tells the user
     engine_key: str          # engine enroll.DIRECTIONS key, e.g. "up_left"
-    compass_angle: Optional[float]  # 0 = up, clockwise; None for center
+    compass_angle: float | None  # 0 = up, clockwise; None for center
 
 
 ENROLLMENT_POSES: tuple[EnrollmentPose, ...] = (
@@ -90,7 +91,7 @@ class FrameOutcome:
     captured_for_pose: int = 0
     overall_progress: float = 0.0  # 0..1 across all poses
     detail: str = ""           # extra context (never shown raw)
-    head_turn_angle: Optional[float] = None   # compass deg, 0=up clockwise
+    head_turn_angle: float | None = None   # compass deg, 0=up clockwise
     head_turn_progress: float = 0.0          # 0..1 toward the target pose
 
 
@@ -98,8 +99,8 @@ class FrameOutcome:
 class EnrollmentSample:
     embedding: list[float]
     pose: str                  # UI pose key, e.g. "topLeft"
-    quality: Optional[float]
-    captured_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    quality: float | None
+    captured_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
 @dataclass
@@ -109,7 +110,7 @@ class Identity:
     samples: list[EnrollmentSample] = field(default_factory=list)
     model_identifier: str = "arcface"
     embedding_dimension: int = 512
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     is_enabled: bool = True
 
     @property
@@ -125,7 +126,7 @@ class Identity:
         return seen
 
     @property
-    def average_quality(self) -> Optional[float]:
+    def average_quality(self) -> float | None:
         qs = [s.quality for s in self.samples if s.quality is not None]
         return sum(qs) / len(qs) if qs else None
 
@@ -205,7 +206,7 @@ def _engine_dir() -> Path:
     return Path(__file__).resolve().parent.parent.parent / "engine"
 
 
-def _load_engine_package() -> Optional[Any]:
+def _load_engine_package() -> Any | None:
     """Import ../engine as a real package (relative imports keep working).
 
     Returns None when anything is missing — expected on dev machines
@@ -232,7 +233,7 @@ def _load_engine_package() -> Optional[Any]:
         return None
 
 
-def _engine_submodule(name: str) -> Optional[Any]:
+def _engine_submodule(name: str) -> Any | None:
     try:
         return importlib.import_module(f"{_ENGINE_PKG_NAME}.{name}")
     except Exception as exc:
@@ -267,7 +268,7 @@ class EngineBridge:
         return sys.platform == "win32" and self._vault_mod is not None
 
     # -- enrollment --------------------------------------------------------
-    def create_enrollment_session(self) -> "BaseEnrollmentSession":
+    def create_enrollment_session(self) -> BaseEnrollmentSession:
         if self._using_mock:
             return _MockEnrollmentSession()
         try:
@@ -297,7 +298,7 @@ class EngineBridge:
         return out
 
     def commit_enrollment(self, name: str, samples: list[EnrollmentSample],
-                          existing_id: Optional[str] = None) -> Identity:
+                          existing_id: str | None = None) -> Identity:
         name = name.strip()
         if not name:
             raise StoreError("Please give this face a name before saving.")
@@ -347,7 +348,7 @@ class EngineBridge:
         except Exception as exc:
             raise StoreError("That identity couldn't be deleted.", "Please try again.") from exc
 
-    def name_is_taken(self, name: str, excluding: Optional[str] = None) -> bool:
+    def name_is_taken(self, name: str, excluding: str | None = None) -> bool:
         lowered = name.strip().casefold()
         if not lowered:
             return False
@@ -749,7 +750,7 @@ class _RealEnrollmentSession(BaseEnrollmentSession):
         except Exception:
             return 0, 1
 
-    def _captured_for(self, engine_direction: Optional[str]) -> int:
+    def _captured_for(self, engine_direction: str | None) -> int:
         try:
             captured = self._session.captured
             vals = captured.get(engine_direction, [])
@@ -796,7 +797,7 @@ class _MockEnrollmentSession(BaseEnrollmentSession):
         self._start = time.monotonic()
         self._pose = 0
         self._captured = 0
-        self._hold_until: Optional[float] = None
+        self._hold_until: float | None = None
         self._samples: list[EnrollmentSample] = []
         self._done = False
         self._rng_state = 1234
@@ -869,7 +870,7 @@ class _MockIdentityStore:
         return list(self._identities)
 
     def commit(self, name: str, samples: list[EnrollmentSample],
-               existing_id: Optional[str] = None) -> Identity:
+               existing_id: str | None = None) -> Identity:
         if existing_id:
             for ident in self._identities:
                 if ident.id == existing_id:
@@ -930,7 +931,7 @@ def _identity_from_engine(raw: Any, enroll_mod: Any = None) -> Identity:
     try:
         created = datetime.fromisoformat(str(created_raw))
     except (ValueError, TypeError):
-        created = datetime.now(timezone.utc)
+        created = datetime.now(UTC)
     return Identity(
         id=name,  # engine identities are name-keyed
         name=name.strip(),

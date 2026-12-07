@@ -40,7 +40,7 @@ import socket
 import sys
 import threading
 import time
-from typing import Callable, Dict, List, Optional
+from collections.abc import Callable
 
 import cv2
 import numpy as np
@@ -144,10 +144,10 @@ def _machine_config_path() -> str:
     return os.path.join(here, "config.json")
 
 
-def load_machine_config(path: Optional[str] = None) -> Dict[str, object]:
+def load_machine_config(path: str | None = None) -> dict[str, object]:
     """Read and validate the machine config. Never raises: on any problem
     the built-in defaults are returned and one line is logged."""
-    cfg: Dict[str, object] = dict(MACHINE_CONFIG_DEFAULTS)
+    cfg: dict[str, object] = dict(MACHINE_CONFIG_DEFAULTS)
     p = path or _machine_config_path()
     try:
         with open(p, "r", encoding="utf-8") as f:
@@ -182,7 +182,7 @@ def load_machine_config(path: Optional[str] = None) -> Dict[str, object]:
 
 
 class FrameSource:
-    def read(self) -> Optional[np.ndarray]:
+    def read(self) -> np.ndarray | None:
         raise NotImplementedError
 
     def release(self) -> None:
@@ -198,7 +198,7 @@ class CameraSource(FrameSource):
                 "by another app, then try again."
             )
 
-    def read(self) -> Optional[np.ndarray]:
+    def read(self) -> np.ndarray | None:
         ok, frame = self._cap.read()
         return frame if ok else None
 
@@ -209,12 +209,12 @@ class CameraSource(FrameSource):
 class ImageListSource(FrameSource):
     """Cycles a list of image files as frames (for --test mode)."""
 
-    def __init__(self, paths: List[str], loop: bool = True) -> None:
+    def __init__(self, paths: list[str], loop: bool = True) -> None:
         self.paths = paths
         self.loop = loop
         self._idx = 0
 
-    def read(self) -> Optional[np.ndarray]:
+    def read(self) -> np.ndarray | None:
         if self._idx >= len(self.paths):
             if not self.loop or not self.paths:
                 return None
@@ -244,7 +244,7 @@ class Authenticator:
         self.match_threshold = match_threshold
         self.fps = fps
 
-    def _match(self, frame: np.ndarray, detection) -> Optional[Dict]:
+    def _match(self, frame: np.ndarray, detection) -> dict | None:
         try:
             embedding = self.embedder.embedding_for_frame(frame, detection)
         except Exception:
@@ -260,10 +260,10 @@ class Authenticator:
         self,
         timeout_ms: int = 15000,
         strictness: str = "heavy",
-        emit: Optional[Callable[[Dict], None]] = None,
-        cancel_event: Optional[threading.Event] = None,
-        frame_source: Optional[FrameSource] = None,
-    ) -> Dict:
+        emit: Callable[[dict], None] | None = None,
+        cancel_event: threading.Event | None = None,
+        frame_source: FrameSource | None = None,
+    ) -> dict:
         """Run one authentication scan. Returns the terminal protocol message."""
         emit = emit or (lambda m: None)
         cancel_event = cancel_event or threading.Event()
@@ -280,9 +280,9 @@ class Authenticator:
         emit(proto.msg_scanning())
         deadline = time.monotonic() + timeout_ms / 1000.0
         face_seen = False
-        best_hit: Optional[Dict] = None
+        best_hit: dict | None = None
         challenged = False
-        previous_box: Optional[tuple] = None
+        previous_box: tuple | None = None
 
         try:
             while time.monotonic() < deadline:
@@ -351,8 +351,8 @@ class Authenticator:
         )
 
     def _run_challenge(self, session: LivenessSession, source: FrameSource,
-                       emit: Callable[[Dict], None], cancel_event: threading.Event,
-                       deadline: float) -> Optional[Dict]:
+                       emit: Callable[[dict], None], cancel_event: threading.Event,
+                       deadline: float) -> dict | None:
         """Challenge-response round. Returns a terminal message, or None to keep scanning."""
         verifier = session.new_challenge()
         emit(proto.msg_challenge(verifier.prompt))
@@ -405,13 +405,13 @@ def _handle_client(make_reader, send, authenticator: Authenticator,
     scan_lock = threading.Lock()
     state = {"scan_thread": None}
 
-    def emit(msg: Dict) -> None:
+    def emit(msg: dict) -> None:
         try:
             send(proto.encode_message(msg))
         except OSError:
             pass
 
-    def run_scan(params: Dict) -> None:
+    def run_scan(params: dict) -> None:
         try:
             result = authenticator.authenticate(
                 timeout_ms=params["timeout_ms"],
@@ -574,9 +574,9 @@ def serve_named_pipe(authenticator: Authenticator, pipe_name: str = PIPE_NAME,
 # ---------------------------------------------------------------------------
 
 
-def build_authenticator(model_dir: Optional[str] = None,
-                        identities_path: Optional[str] = None,
-                        match_threshold: Optional[float] = None) -> Authenticator:
+def build_authenticator(model_dir: str | None = None,
+                        identities_path: str | None = None,
+                        match_threshold: float | None = None) -> Authenticator:
     from .recognition import default_model_dir
 
     if match_threshold is None:
@@ -594,7 +594,7 @@ def cmd_test(args: argparse.Namespace) -> int:
 
     auth = build_authenticator(args.model_dir, args.identities)
     source = ImageListSource(args.test)
-    statuses: List[Dict] = []
+    statuses: list[dict] = []
     result = auth.authenticate(
         timeout_ms=args.timeout_ms,
         strictness=args.strictness,
@@ -607,7 +607,7 @@ def cmd_test(args: argparse.Namespace) -> int:
     return 0 if result.get("status") == "success" else 1
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Visage face-unlock engine")
     parser.add_argument("--model-dir", default=None, help="directory with the ONNX models")
     parser.add_argument("--identities", default=None, help="path to the identities store")

@@ -30,8 +30,15 @@ from datetime import datetime
 from PyQt6.QtCore import QObject, Qt, QThread, QTimer, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QColor, QImage, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (
-    QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
-    QSlider, QTextEdit, QVBoxLayout, QWidget,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QScrollArea,
+    QSlider,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
 )
 
 from .. import theme
@@ -156,7 +163,7 @@ class CalibrationChart(QWidget):
         self._threshold = threshold
         self.update()
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         w, h, pad = self.width(), self.height(), 14
@@ -434,7 +441,7 @@ class FaceLabPage(QWidget):
             return
         if self._worker and self._thread:
             # queued to the worker thread
-            from PyQt6.QtCore import QMetaObject, Q_ARG
+            from PyQt6.QtCore import Q_ARG, QMetaObject
             QMetaObject.invokeMethod(self._worker, "capture",
                                      Qt.ConnectionType.QueuedConnection,
                                      Q_ARG(str, name))
@@ -524,7 +531,7 @@ class FaceLabPage(QWidget):
 
     def _on_identify(self) -> None:
         if self._worker and self._thread:
-            from PyQt6.QtCore import QMetaObject, Q_ARG
+            from PyQt6.QtCore import Q_ARG, QMetaObject
             QMetaObject.invokeMethod(self._worker, "identify",
                                      Qt.ConnectionType.QueuedConnection,
                                      Q_ARG(float, self._thr_slider.value() / 100))
@@ -704,11 +711,11 @@ class FaceLabPage(QWidget):
         return card
 
     # -- visibility -----------------------------------------------------------------------------------
-    def hideEvent(self, event) -> None:  # noqa: N802
+    def hideEvent(self, event) -> None:
         self._stop_worker()
         super().hideEvent(event)
 
-    def showEvent(self, event) -> None:  # noqa: N802
+    def showEvent(self, event) -> None:
         self._refresh_identities()
         self._poll.start(4000)
         super().showEvent(event)

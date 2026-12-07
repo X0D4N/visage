@@ -16,6 +16,7 @@ from engine.recognition import (
     ArcFaceEmbedder,
     FaceDetection,
     FaceDetector,
+    IdentityTemplate,
     align_face,
     best_match,
     cosine_similarity,
@@ -24,7 +25,6 @@ from engine.recognition import (
     recognize_frame,
     score_identities,
     select_dominant_face,
-    IdentityTemplate,
 )
 
 from .synth import base_landmarks, make_face
