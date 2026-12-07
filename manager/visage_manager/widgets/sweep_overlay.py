@@ -151,7 +151,7 @@ def _envelope(t: float) -> float:
 class _StreakGeom:
     """Motion path for one streak (direction-dependent)."""
 
-    __slots__ = ("delay", "dur", "sx", "sy", "qx", "qy", "ex", "ey", "drift")
+    __slots__ = ("delay", "drift", "dur", "ex", "ey", "qx", "qy", "sx", "sy")
 
     def __init__(self) -> None:
         self.delay = 0.0
@@ -315,8 +315,16 @@ def _render_streak(index: int, short_edge: float) -> QPixmap:
 class _ActivePlay:
     """One in-flight sweep (a play() call). Supports crossfade in/out."""
 
-    __slots__ = ("pixmaps", "geoms", "t0", "end_t",
-                 "fi_t0", "fi_dur", "fo_t0", "fo_dur")
+    __slots__ = (
+        "end_t",
+        "fi_dur",
+        "fi_t0",
+        "fo_dur",
+        "fo_t0",
+        "geoms",
+        "pixmaps",
+        "t0",
+    )
 
     def __init__(self) -> None:
         self.pixmaps: list[QPixmap] = []
@@ -452,7 +460,7 @@ class SweepOverlay(QWidget):
 
     # -- Qt events ------------------------------------------------------
 
-    def showEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+    def showEvent(self, event) -> None:
         super().showEvent(event)
         now = time.monotonic()
         self._ov_from = self._ov_op
@@ -462,7 +470,7 @@ class SweepOverlay(QWidget):
         self._hiding = False
         self._ensure_timer()
 
-    def paintEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+    def paintEvent(self, event) -> None:
         if self._ov_op <= 0.001 or not self._plays:
             return
         now = time.monotonic()

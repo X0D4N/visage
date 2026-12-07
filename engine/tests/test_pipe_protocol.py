@@ -5,7 +5,6 @@ import pytest
 
 from engine import pipe_protocol as proto
 
-
 # -- framing ---------------------------------------------------------------
 
 def test_encode_decode_roundtrip():

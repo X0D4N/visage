@@ -24,7 +24,6 @@ from __future__ import annotations
 import datetime
 import json
 import os
-from typing import Dict, List, Optional
 
 import numpy as np
 
@@ -48,9 +47,9 @@ def _utcnow_iso() -> str:
 class IdentityStore:
     """Encrypted store of enrolled identities."""
 
-    def __init__(self, path: Optional[str] = None) -> None:
+    def __init__(self, path: str | None = None) -> None:
         self.path = path or default_identities_path()
-        self._identities: List[Dict] = []
+        self._identities: list[dict] = []
         self._dirty = False
         self.load()
 
@@ -89,7 +88,7 @@ class IdentityStore:
     # -- validation --------------------------------------------------------
 
     @staticmethod
-    def _validate_identity(ident: Dict) -> None:
+    def _validate_identity(ident: dict) -> None:
         if ident.get("version") != IDENTITY_VERSION:
             raise ValueError("identity has unsupported version")
         if not ident.get("name"):
@@ -105,17 +104,17 @@ class IdentityStore:
 
     # -- CRUD --------------------------------------------------------------
 
-    def names(self) -> List[str]:
+    def names(self) -> list[str]:
         return [i["name"] for i in self._identities]
 
-    def get(self, name: str) -> Optional[Dict]:
+    def get(self, name: str) -> dict | None:
         for ident in self._identities:
             if ident["name"] == name:
                 return ident
         return None
 
-    def add_identity(self, name: str, embeddings: List[np.ndarray],
-                     model_id: str = MODEL_IDENTIFIER) -> Dict:
+    def add_identity(self, name: str, embeddings: list[np.ndarray],
+                     model_id: str = MODEL_IDENTIFIER) -> dict:
         if self.get(name) is not None:
             raise ValueError("identity %r already exists" % name)
         ident = {
@@ -159,7 +158,7 @@ class IdentityStore:
         ident["enabled"] = bool(enabled)
         self.save()
 
-    def templates(self, include_disabled: bool = False) -> List[IdentityTemplate]:
+    def templates(self, include_disabled: bool = False) -> list[IdentityTemplate]:
         """Enabled identities as recognition templates (embeddings only).
 
         Disabled identities are excluded by default (toggling off must stop

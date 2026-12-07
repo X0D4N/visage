@@ -20,11 +20,11 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))  # project root, so `import engine` works
 
-from engine import pipe_protocol as proto  # noqa: E402
-from engine import vault  # noqa: E402
+from engine import pipe_protocol as proto
+from engine import vault
 
 try:
-    from engine.visage_engine import load_machine_config  # noqa: E402
+    from engine.visage_engine import load_machine_config
 except Exception as exc:  # missing cv2/numpy: setup step 3 did not finish
     print("FAIL: could not import the engine (%s)." % exc)
     print("Run setup.ps1 again so the Python dependencies install, then re-run.")
@@ -47,7 +47,7 @@ def expect_protocol_error(name, fn, *args):
     except proto.ProtocolError:
         print("PASS: " + name)
         return
-    except Exception as exc:  # noqa: BLE001 - any other error is a failure too
+    except Exception as exc:
         print("FAIL: %s (wrong exception: %r)" % (name, exc))
         raise Failed(name) from exc
     print("FAIL: " + name + " (no error raised)")
@@ -187,11 +187,11 @@ def main():
         test_machine_config()
         test_vault_envelope()
     except Failed as exc:
-        print("")
+        print()
         print("Self-test FAILED at: %s" % exc)
         print("Fix what it names above, then re-run setup.ps1.")
         return 1
-    print("")
+    print()
     print("All self-test checks passed.")
     return 0
 

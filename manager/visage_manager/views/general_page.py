@@ -9,9 +9,17 @@ from __future__ import annotations
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QColor, QPainter, QPen
 from PyQt6.QtWidgets import (
-    QComboBox, QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel,
-    QPushButton, QScrollArea, QSlider, QStackedWidget,
-    QVBoxLayout, QWidget,
+    QComboBox,
+    QFrame,
+    QGraphicsOpacityEffect,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QSlider,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
 )
 
 from .. import theme
@@ -41,7 +49,7 @@ class LockIcon(QWidget):
         self.setFixedSize(size, size)
         self._color = QColor("#999999")
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         s = self.width()
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -170,7 +178,7 @@ class TriggerTile(QPushButton):
             p.setBrush(QColor("white"))
             p.drawRoundedRect(int(cx - 12), int(cy - 4), 24, 8, 4, 4)
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         w, h = self.width(), self.height()
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -220,7 +228,7 @@ class StyleTile(QPushButton):
         p.setBrush(QColor("#2A2A2E"))
         p.drawRoundedRect(x, y + s // 2, s, s // 2 + 2, 2, 2)
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         w, h = self.width(), self.height()
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -592,6 +600,6 @@ class GeneralPage(QWidget):
             tile.setChecked(k == style)
             tile.blockSignals(False)
 
-    def showEvent(self, event) -> None:  # noqa: N802
+    def showEvent(self, event) -> None:
         super().showEvent(event)
         self.refresh()

@@ -65,7 +65,7 @@ class AboutPage(QWidget):
         layout.addWidget(card)
         layout.addStretch(1)
 
-        self._logo.mousePressEvent = self._on_logo_click  # noqa: SLF001
+        self._logo.mousePressEvent = self._on_logo_click
 
     def _on_logo_click(self, event) -> None:
         now = time.monotonic()

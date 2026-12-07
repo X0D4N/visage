@@ -30,12 +30,12 @@ is ``fetch_models``.
 
 __version__ = "0.1.0"
 __all__ = [
-    "pipe_protocol",
-    "recognition",
-    "liveness",
-    "vault",
-    "identities",
     "enroll",
     "fetch_models",
+    "identities",
+    "liveness",
+    "pipe_protocol",
+    "recognition",
+    "vault",
     "visage_engine",
 ]

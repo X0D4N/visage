@@ -233,7 +233,7 @@ class EnrollmentRing(QWidget):
 
     # ------------------------------------------------------------- painting
 
-    def paintEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         c = _BOX / 2.0

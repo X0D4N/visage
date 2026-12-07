@@ -70,7 +70,7 @@ def main():
     if sys.platform != "win32":
         print("This harness only runs on Windows (named pipes).", file=sys.stderr)
         sys.exit(1)
-    import win32file  # noqa: F401  (pywin32, used implicitly below if present)
+    import win32file
     scenario = sys.argv[1] if len(sys.argv) > 1 else "success"
     steps = scenario_lines(scenario)
 

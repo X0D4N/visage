@@ -29,18 +29,36 @@ import logging
 import time
 
 from PyQt6.QtCore import (
-    QObject, QEasingCurve, Qt, QThread, QTimer, QPropertyAnimation,
-    pyqtSignal, pyqtSlot,
+    QEasingCurve,
+    QObject,
+    QPropertyAnimation,
+    Qt,
+    QThread,
+    QTimer,
+    pyqtSignal,
+    pyqtSlot,
 )
 from PyQt6.QtGui import QImage, QPixmap, QRegion
 from PyQt6.QtWidgets import (
-    QApplication, QDialog, QFrame, QGraphicsOpacityEffect, QLabel, QLineEdit, QPushButton, QStackedWidget, QVBoxLayout, QWidget,
+    QApplication,
+    QDialog,
+    QFrame,
+    QGraphicsOpacityEffect,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
 )
 
 from ..camera import Camera
 from ..engine_bridge import (
-    ENROLLMENT_POSES, BaseEnrollmentSession, EngineBridge,
-    EnrollmentSample, FrameOutcome,
+    ENROLLMENT_POSES,
+    BaseEnrollmentSession,
+    EngineBridge,
+    EnrollmentSample,
+    FrameOutcome,
 )
 from ..errors import CameraUnavailableError, humanize, log_exception
 from ..widgets import AnimatedCheckmark
@@ -562,12 +580,12 @@ class EnrollmentWizard(QDialog):
         self.accept()
 
     # -- teardown -------------------------------------------------------------------
-    def reject(self) -> None:  # noqa: N802
+    def reject(self) -> None:
         self._stop_sweep()
         self._stop_worker()
         super().reject()
 
-    def accept(self) -> None:  # noqa: N802
+    def accept(self) -> None:
         self._stop_sweep()
         self._stop_worker()
         super().accept()

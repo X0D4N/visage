@@ -90,7 +90,7 @@ engine:  {"status": "success", "identity": "Fahad", "similarity": 0.71}\n
 from __future__ import annotations
 
 import json
-from typing import Any, Dict
+from typing import Any
 
 # ---------------------------------------------------------------------------
 # Message builders (engine -> CP)
@@ -114,38 +114,38 @@ MIN_TIMEOUT_MS = 1000
 MAX_TIMEOUT_MS = 120000
 
 
-def encode_message(obj: Dict[str, Any]) -> bytes:
+def encode_message(obj: dict[str, Any]) -> bytes:
     """Serialize one protocol message to a ``\\n``-terminated UTF-8 line."""
     return (json.dumps(obj, separators=(",", ":")) + "\n").encode("utf-8")
 
 
-def msg_scanning() -> Dict[str, Any]:
+def msg_scanning() -> dict[str, Any]:
     return {"status": "scanning"}
 
 
-def msg_face_found() -> Dict[str, Any]:
+def msg_face_found() -> dict[str, Any]:
     return {"status": "face_found"}
 
 
-def msg_challenge(prompt: str) -> Dict[str, Any]:
+def msg_challenge(prompt: str) -> dict[str, Any]:
     return {"status": "challenge", "prompt": prompt}
 
 
-def msg_success(identity: str, similarity: float) -> Dict[str, Any]:
+def msg_success(identity: str, similarity: float) -> dict[str, Any]:
     return {"status": "success", "identity": identity, "similarity": round(float(similarity), 4)}
 
 
-def msg_failure(reason: str, message: str) -> Dict[str, Any]:
+def msg_failure(reason: str, message: str) -> dict[str, Any]:
     if reason not in VALID_FAILURE_REASONS:
         raise ValueError("unknown failure reason: %r" % (reason,))
     return {"status": "failure", "reason": reason, "message": message}
 
 
-def msg_cancelled() -> Dict[str, Any]:
+def msg_cancelled() -> dict[str, Any]:
     return {"status": "cancelled"}
 
 
-def msg_pong() -> Dict[str, Any]:
+def msg_pong() -> dict[str, Any]:
     return {"status": "pong"}
 
 
@@ -158,7 +158,7 @@ class ProtocolError(ValueError):
     """Raised when a received line is not a valid protocol message."""
 
 
-def decode_line(line: bytes) -> Dict[str, Any]:
+def decode_line(line: bytes) -> dict[str, Any]:
     """Parse one ``\\n``-terminated line into a message dict.
 
     Raises ProtocolError on empty lines, oversized lines (> 64KB), invalid
@@ -183,7 +183,7 @@ def decode_line(line: bytes) -> Dict[str, Any]:
     return obj
 
 
-def parse_authenticate(msg: Dict[str, Any]) -> Dict[str, Any]:
+def parse_authenticate(msg: dict[str, Any]) -> dict[str, Any]:
     """Validate a CP->engine authenticate command; returns normalized params.
 
     Deprecated: prefer validate_cp_message, which whitelists every field.
@@ -209,7 +209,7 @@ def parse_authenticate(msg: Dict[str, Any]) -> Dict[str, Any]:
 # adding an explicit branch here AND in the engine's handler.
 
 
-def _reject_extra_fields(msg: Dict[str, Any], allowed: frozenset, cmd: str) -> None:
+def _reject_extra_fields(msg: dict[str, Any], allowed: frozenset, cmd: str) -> None:
     extra = set(msg.keys()) - set(allowed)
     if extra:
         raise ProtocolError(
@@ -217,7 +217,7 @@ def _reject_extra_fields(msg: Dict[str, Any], allowed: frozenset, cmd: str) -> N
         )
 
 
-def validate_cp_message(msg: Dict[str, Any]) -> Dict[str, Any]:
+def validate_cp_message(msg: dict[str, Any]) -> dict[str, Any]:
     """Strictly validate one CP->engine message. Returns normalized params.
 
     Raises ProtocolError on anything that is not exactly one of the three
@@ -253,7 +253,7 @@ def validate_cp_message(msg: Dict[str, Any]) -> Dict[str, Any]:
     return {"cmd": "authenticate", "timeout_ms": timeout_ms, "strictness": strictness}
 
 
-def validate_engine_message(msg: Dict[str, Any]) -> Dict[str, Any]:
+def validate_engine_message(msg: dict[str, Any]) -> dict[str, Any]:
     """Strictly validate one engine->CP message (used by tests and the CP).
 
     Raises ProtocolError on unknown statuses, bad failure reasons, or wrong
@@ -265,13 +265,7 @@ def validate_engine_message(msg: Dict[str, Any]) -> Dict[str, Any]:
     if status not in VALID_STATUSES:
         raise ProtocolError("unknown status: %r" % (status,))
 
-    if status == "scanning":
-        _reject_extra_fields(msg, frozenset({"status"}), status)
-    elif status == "face_found":
-        _reject_extra_fields(msg, frozenset({"status"}), status)
-    elif status == "cancelled":
-        _reject_extra_fields(msg, frozenset({"status"}), status)
-    elif status == "pong":
+    if status == "scanning" or status == "face_found" or status == "cancelled" or status == "pong":
         _reject_extra_fields(msg, frozenset({"status"}), status)
     elif status == "challenge":
         _reject_extra_fields(msg, frozenset({"status", "prompt"}), status)
@@ -295,7 +289,7 @@ def validate_engine_message(msg: Dict[str, Any]) -> Dict[str, Any]:
     return msg
 
 
-def is_terminal(msg: Dict[str, Any]) -> bool:
+def is_terminal(msg: dict[str, Any]) -> bool:
     """True if the engine message ends a scan (success/failure/cancelled)."""
     return msg.get("status") in ("success", "failure", "cancelled")
 
