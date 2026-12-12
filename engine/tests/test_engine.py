@@ -17,6 +17,7 @@ from engine.identities import IdentityStore
 from engine.recognition import ArcFaceEmbedder, FaceDetection
 from engine.visage_engine import Authenticator, ImageListSource, _handle_client
 
+from .models import needs_models
 from .synth import FACE_BOX, base_landmarks, make_face
 
 
@@ -243,7 +244,9 @@ def test_no_pickle_or_eval_in_package():
 
 # -- --test mode -------------------------------------------------------------------
 
+@needs_models
 def test_cli_test_mode_no_face(tmp_path, capsys):
+    # Reaching "no_face" means running the detector, so this needs the models like the rest.
     paths = write_images(tmp_path, np.zeros((320, 320, 3), dtype=np.uint8))
     rc = visage_engine.main(["--test"] + paths + ["--strictness", "light",
                                                 "--timeout-ms", "1500",

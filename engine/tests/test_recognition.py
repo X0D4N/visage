@@ -29,11 +29,7 @@ from engine.recognition import (
 
 from .synth import base_landmarks, make_face
 
-MODEL_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
-YUNET = os.path.join(MODEL_DIR, "face_detection_yunet_2023mar.onnx")
-R50 = os.path.join(MODEL_DIR, "w600k_r50.onnx")
-MODELS_PRESENT = os.path.isfile(YUNET) and os.path.isfile(R50)
-needs_models = pytest.mark.skipif(not MODELS_PRESENT, reason="run fetch_models.py first")
+from .models import MODEL_DIR, MODELS_PRESENT, R50, YUNET, needs_models
 
 
 def fake_detection():
